@@ -4,6 +4,13 @@ Linux text expander.
 Version 0.5.22
 Rheolwyr ("Manager" in Welsh), pronounced "Hre-aw-lur", is a Linux-native text snippet manager designed for Pop!_OS Cosmic and GNOME on Wayland.
 
+<p align="center">
+  <a href="https://sonarcloud.io/summary/new_code?id=TaliskerMan_Rheolwyr"><img src="https://sonarcloud.io/api/project_badges/measure?project=TaliskerMan_Rheolwyr&metric=alert_status" alt="Quality Gate Status"></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=TaliskerMan_Rheolwyr"><img src="https://sonarcloud.io/api/project_badges/measure?project=TaliskerMan_Rheolwyr&metric=security_rating" alt="Security Rating"></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=TaliskerMan_Rheolwyr"><img src="https://sonarcloud.io/api/project_badges/measure?project=TaliskerMan_Rheolwyr&metric=reliability_rating" alt="Reliability Rating"></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=TaliskerMan_Rheolwyr"><img src="https://sonarcloud.io/api/project_badges/measure?project=TaliskerMan_Rheolwyr&metric=sqale_rating" alt="Maintainability Rating"></a>
+</p>
+
 > **Security notice:** Rheolwyr reads your keystrokes globally to detect
 > triggers. On Wayland this requires adding your user to the `input` group,
 > which grants that account the ability to read **every keystroke from every
