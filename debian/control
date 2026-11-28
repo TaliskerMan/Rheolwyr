@@ -4,12 +4,12 @@ Priority: optional
 Maintainer: Chuck Talk <chuck@nordheim.online>
 Build-Depends: debhelper-compat (= 13), python3-all, dh-python, pybuild-plugin-pyproject
 Standards-Version: 4.6.2
-Homepage: https://github.com/TaliskerMan/rheolwyr
+Homepage: https://github.com/TaliskerMan/Rheolwyr
 
 Package: rheolwyr
 Architecture: all
 Depends: ${python3:Depends}, ${misc:Depends}, python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, python3-pynput, python3-evdev, xclip | wl-clipboard, hicolor-icon-theme
-Description: Linux snippet manager
- Rheolwyr is a text expander and snippet manager designed for the modern Linux
- desktop (GNOME/Cosmic). It allows users to store and manage text snippets
- with support for keyboard triggers.
+Description: Native Linux text expander and snippet manager
+ Rheolwyr is a privacy-first, zero-telemetry text expander and snippet manager
+ designed for modern Linux desktops (GNOME and Pop!_OS COSMIC on Wayland and
+ X11) with hybrid symbol and word-boundary keyboard trigger matching.

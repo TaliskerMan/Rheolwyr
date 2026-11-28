@@ -9,3 +9,4 @@ exclude:
     - dist/**
     - .venv/**
     - venv/**
+    - "**/node_modules/**"

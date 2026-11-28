@@ -1,4 +1,4 @@
-# Runtime dependencies for Rheolwyr v0.5.21.
+# Runtime dependencies for Rheolwyr v0.5.22.
 # Remediated (SonarQube Cloud text:S8565): pinned exact versions for deterministic builds.
 PyGObject==3.54.5
 pynput==1.7.7

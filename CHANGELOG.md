@@ -4,6 +4,15 @@ All notable changes to the Rheolwyr project are documented in this file. This pr
 
 ---
 
+## [0.5.22] - 2026-11-27
+
+### Added, Fixed & Released
+- **Official Linux Release (`v0.5.22` / `rheolwyr_0.5.22-1_all.deb`):** Published official GPG-signed Debian release rolling up all `0.5.21` SonarQube Cloud and Snyk remediations (`EvdevListener` `apply_shift_caps` runtime fix, `0600` 5 MiB CR/LF-sanitized log rotation, ES module `build_guide.js` path containment, and pinned `requirements.txt`).
+- **Bare-Filename DEB Checksum Fix:** Updated `build_release.sh` so `rheolwyr_0.5.22-1_all.deb.sha512` and `.sha256` record the bare `.deb` filename instead of `artifacts/...`, allowing `sha512sum -c` to verify cleanly in any user download directory, and added detached `.deb.sha512.asc` signing.
+- **Documentation & Website Alignment:** Updated `README.md`, `Rheolwyr_User_Guide.md`, `Rheolwyr_User_Guide.pdf` (`v0.5.22`), and `https://nordheim.online/rheolwyr/` (`Page 602`).
+
+---
+
 ## [0.5.21] - 2026-11-16
 
 ### Security, Bug Fixes & SonarQube Cloud Remediation

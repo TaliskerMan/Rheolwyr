@@ -67,3 +67,5 @@ venv/
 
 .DS_Store
 .scannerwork/
+node_modules/
+**/node_modules/

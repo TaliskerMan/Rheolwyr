@@ -7,3 +7,5 @@ dist/
 venv/
 __pycache__/
 *.pdf
+node_modules/
+docs/guide/node_modules/

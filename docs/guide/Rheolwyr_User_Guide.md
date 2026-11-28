@@ -1,6 +1,6 @@
 title: Rheolwyr
 subtitle: Installation and User Guide
-version: 0.5.21
+version: 0.5.22
 platforms: Linux (GNOME, COSMIC; Wayland and X11)
 ## About Rheolwyr
 
@@ -46,11 +46,14 @@ The repository's `SECURITY.md` explains these options in more detail.
 
 ## Installing Rheolwyr
 
-1. Download `rheolwyr_<version>_all.deb` from the release page.
-2. Install it:
+1. Download `rheolwyr_0.5.22-1_all.deb`, `rheolwyr_0.5.22-1_all.deb.sha512`, `rheolwyr_0.5.22-1_all.deb.asc`, and `chuck_pubkey.asc` from the GitHub Releases page.
+2. Verify the SHA-512 checksum and GPG signature, then install:
 
 ```
-sudo apt install ./rheolwyr_0.5.20-1_all.deb
+sha512sum -c rheolwyr_0.5.22-1_all.deb.sha512
+gpg --import chuck_pubkey.asc
+gpg --verify rheolwyr_0.5.22-1_all.deb.asc rheolwyr_0.5.22-1_all.deb
+sudo apt install ./rheolwyr_0.5.22-1_all.deb
 ```
 
    The installer creates a `uinput` group, installs a udev rule so that group can use the virtual keyboard (`/dev/uinput`), loads the `uinput` kernel module now and at every boot, and prints a security notice.
@@ -136,6 +139,7 @@ Click the menu button (☰):
 |---|---|
 | Snippets | `~/.local/share/rheolwyr/snippets.db` |
 | Settings | `~/.config/rheolwyr/config.json` |
+| Diagnostic log | `~/.cache/rheolwyr/rheolwyr.log` (`0600` owner-only, 5 MiB rotated, CR/LF-sanitized; never logs keystrokes or snippet text) |
 | udev rule (from the package) | `/lib/udev/rules.d/99-rheolwyr.rules` |
 | Module loading (from the package) | `/usr/lib/modules-load.d/uinput.conf` |
 

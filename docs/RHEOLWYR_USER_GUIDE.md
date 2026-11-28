@@ -61,8 +61,11 @@ Legacy Linux expanders often suffer from character dropout when typing quickly o
 Rheolwyr is packaged and distributed natively as a Debian package (`.deb`).
 
 ```bash
-# Install the package and resolve required clipboard tools (xclip / wl-clipboard)
-sudo apt install ./rheolwyr_*_all.deb
+# Verify SHA-512 checksum and GPG signature, then install via apt
+sha512sum -c rheolwyr_0.5.22-1_all.deb.sha512
+gpg --import chuck_pubkey.asc
+gpg --verify rheolwyr_0.5.22-1_all.deb.asc rheolwyr_0.5.22-1_all.deb
+sudo apt install ./rheolwyr_0.5.22-1_all.deb
 ```
 
 ---

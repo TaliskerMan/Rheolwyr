@@ -1,3 +1,12 @@
+rheolwyr (0.5.22-1) unstable; urgency=medium
+
+  * Release 0.5.22: Official Linux release rolling up SonarQube Cloud & Snyk
+    remediations, EvdevListener apply_shift_caps fix, rotated 0600 sanitized
+    logging, bare-filename DEB checksums, refreshed PDF user guide, and
+    nordheim.online documentation sync.
+
+ -- Chuck Talk <chuck@nordheim.online>  Fri, 27 Nov 2026 17:36:00 -0600
+
 rheolwyr (0.5.21-1) unstable; urgency=medium
 
   * Release 0.5.21: SonarQube Cloud quality gate remediation, EvdevListener

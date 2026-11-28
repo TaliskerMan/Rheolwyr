@@ -1,7 +1,7 @@
 # <img src="data/rheolwyr.png" width="48" height="48" align="center" alt="Rheolwyr Icon"> Rheolwyr
 
 Linux text expander.
-Version 0.5.21
+Version 0.5.22
 Rheolwyr ("Manager" in Welsh), pronounced "Hre-aw-lur", is a Linux-native text snippet manager designed for Pop!_OS Cosmic and GNOME on Wayland.
 
 > **Security notice:** Rheolwyr reads your keystrokes globally to detect
@@ -49,10 +49,13 @@ running.
 
 The recommended way to install Rheolwyr is via the native `.deb` package provided in the GitHub Releases. It installs Rheolwyr system-wide with the udev rule and kernel module it needs for typing on Wayland. It does **not** add you to the `input` group; that stays your choice (see *Enabling Text Expansion* below).
 
-1. Download the latest `rheolwyr_*_all.deb` package from the [Releases page](https://github.com/TaliskerMan/Rheolwyr/releases).
-2. Install the package using `apt` (this will automatically install required dependencies):
+1. Download `rheolwyr_0.5.22-1_all.deb`, `rheolwyr_0.5.22-1_all.deb.sha512`, `rheolwyr_0.5.22-1_all.deb.asc`, and `chuck_pubkey.asc` from the [Releases page](https://github.com/TaliskerMan/Rheolwyr/releases/latest).
+2. Verify the SHA-512 checksum and GPG detached signature, then install via `apt` (automatically resolving required dependencies):
    ```bash
-   sudo apt install ./rheolwyr_*_all.deb
+   sha512sum -c rheolwyr_0.5.22-1_all.deb.sha512
+   gpg --import chuck_pubkey.asc
+   gpg --verify rheolwyr_0.5.22-1_all.deb.asc rheolwyr_0.5.22-1_all.deb
+   sudo apt install ./rheolwyr_0.5.22-1_all.deb
    ```
 
 ### Building from Source (Development)
@@ -113,6 +116,13 @@ For text expansion to work, especially on Wayland, your user needs permission to
     -   Ensure Rheolwyr's window is open (minimized is fine); closing it quits Rheolwyr.
     -   Letter triggers such as `brb` need a **Space** after them.
 
-## License
+### Local Files & Privacy
 
-GPLv3
+- **Snippets database:** `~/.local/share/rheolwyr/snippets.db` (unencrypted SQLite — never store passwords or secrets in a text expander)
+- **Settings:** `~/.config/rheolwyr/config.json`
+- **Diagnostic log:** `~/.cache/rheolwyr/rheolwyr.log` (`0600` owner-only permissions, 5 MiB automatic rotation, CR/LF-sanitized; never logs keystrokes or snippet bodies)
+
+## Author & License
+
+Copyright © 2026 Chuck Talk (`chuck@nordheim.online`), [Nordheim Online, LLC](https://nordheim.online).  
+Distributed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE).

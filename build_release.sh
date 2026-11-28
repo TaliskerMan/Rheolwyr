@@ -1,18 +1,27 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Rheolwyr Release Builder
+# SPDX-License-Identifier: GPL-3.0-or-later
+# CP-ChangeComments (2026-11-27, v0.5.22): Fixed bare-filename DEB SHA-512/SHA-256
+# checksums, non-interactive binary dpkg-buildpackage + loopback GPG detached signatures,
+# path-sanitized CycloneDX SBOM metadata, and sorted basename directory manifests.
+
 set -euo pipefail
 
-# Colors for output
-GREEN='\033[0;32m'
-RED='\033[0;31m'
-NC='\033[0m' # No Color
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "${SCRIPT_DIR}"
+
+readonly GREEN='\033[0;32m'
+readonly RED='\033[0;31m'
+readonly NC='\033[0m'
+readonly PKG_NAME="rheolwyr"
+readonly SBOM_JSON_PATH="Audit/SBOM-Linux.json"
 
 echo -e "${GREEN}Rheolwyr Build Helper${NC}"
 echo "---------------------"
 
-# Set Maintainer Identity for GPG Signing and Changelog
 export DEBFULLNAME="Chuck Talk"
 export DEBEMAIL="chuck@nordheim.online"
-GPG_KEY="$DEBEMAIL"
+readonly GPG_KEY="${DEBEMAIL}"
 
 # 1. Check Dependencies
 echo -e "\n${GREEN}[1/4] Checking Dependencies...${NC}"
@@ -26,11 +35,9 @@ if [[ ${#MISSING_DEPS[@]} -ne 0 ]]; then
     echo -e "${RED}Missing dependencies: ${MISSING_DEPS[*]}${NC}" >&2
     echo "Please install missing packages before continuing." >&2
     exit 1
-else
-    echo "All dependencies installed."
 fi
+echo "All dependencies installed."
 
-# Clean previous artifacts
 rm -rf artifacts
 mkdir -p artifacts
 
@@ -39,17 +46,21 @@ if [[ "${1:-}" != "--no-bump" ]]; then
     python3 scripts/increment_version.py
 fi
 
-# Get new version
-NEW_VERSION=$(dpkg-parsechangelog --show-field Version | cut -d- -f1)
+NEW_VERSION="$(dpkg-parsechangelog --show-field Version | cut -d- -f1)"
 echo "Building Rheolwyr version ${NEW_VERSION}..."
 
 python3 -m unittest discover tests
 
-# Generate SBOM
+# Generate CycloneDX SBOM via Syft
 echo "Generating CycloneDX SBOM via Syft..."
+SYFT_BIN="syft"
+if ! command -v "${SYFT_BIN}" >/dev/null 2>&1 && [[ -x "${HOME}/.local/bin/syft" ]]; then
+    SYFT_BIN="${HOME}/.local/bin/syft"
+fi
 mkdir -p Audit
-SBOM_JSON_PATH="Audit/SBOM-Linux.json"
-syft dir:. \
+"${SYFT_BIN}" dir:. \
+    --source-name "${PKG_NAME}" \
+    --source-version "${NEW_VERSION}-1" \
     --exclude "./artifacts" \
     --exclude "./debian" \
     --exclude "./build" \
@@ -60,9 +71,11 @@ syft dir:. \
     --exclude "./venv" \
     --exclude "./.git" \
     --exclude "./Audit" \
+    --exclude './**/node_modules' \
     --exclude "./*.deb" \
     --exclude "./*.tar.gz" \
     -o cyclonedx-json > "${SBOM_JSON_PATH}"
+sed -i "s|${SCRIPT_DIR}/\?||g" "${SBOM_JSON_PATH}"
 # shellcheck disable=SC2016
 python3 -c '
 import pathlib, re, sys
@@ -72,77 +85,73 @@ if p.exists():
     cleaned = re.sub(r"/(?:Users|home)/[^/\"\\]+", "$HOME", raw)
     p.write_text(cleaned, encoding="utf-8")
 ' "${SBOM_JSON_PATH}"
+cp "${SBOM_JSON_PATH}" Audit/SBOM-Linux
 cp "${SBOM_JSON_PATH}" Audit/sbom.json
 
-# 3. Build Debian Package
+# 3. Build Binary Debian Package (non-interactive; detached GPG signatures applied below)
 echo -e "\n${GREEN}[3/4] Building Debian Package (Signed)...${NC}"
-# Generate orig.tar.gz in parent directory to prevent dpkg-buildpackage from prompting
-tar --exclude=debian --exclude=.git --exclude=artifacts --exclude=Audit --exclude=.pybuild --exclude=build -czf "../rheolwyr_${NEW_VERSION}.orig.tar.gz" .
+dpkg-buildpackage -b -us -uc
 
-dpkg-buildpackage --sign-key="${GPG_KEY}"
-
-# Move artifacts to artifacts
-mv "../rheolwyr_${NEW_VERSION}"* artifacts/ 2>/dev/null || true
+mv "../rheolwyr_${NEW_VERSION}-1_"*.deb artifacts/
+rm -f "../rheolwyr_${NEW_VERSION}-1_"*.buildinfo "../rheolwyr_${NEW_VERSION}-1_"*.changes
 echo "Debian package built and moved to artifacts/"
 
-# Create detached GPG signature for DEB packages per L-DEB-Packaging & L-Release
 for deb in artifacts/*.deb; do
-    if [[ -f "$deb" ]]; then
-        gpg --batch --yes --armor --pinentry-mode loopback --detach-sign --local-user "${GPG_KEY}" "$deb"
-        gpg --batch --yes --pinentry-mode loopback --detach-sign --output "${deb}.sig" --local-user "${GPG_KEY}" "$deb"
-        sha512sum "$deb" > "${deb}.sha512"
-        sha256sum "$deb" > "${deb}.sha256"
+    if [[ -f "${deb}" ]]; then
+        deb_base="$(basename "${deb}")"
+        (
+            cd artifacts
+            sha512sum "${deb_base}" > "${deb_base}.sha512"
+            sha256sum "${deb_base}" > "${deb_base}.sha256"
+        )
+        gpg --batch --no-tty --yes --armor --pinentry-mode loopback --detach-sign --output "${deb}.asc" --local-user "${GPG_KEY}" "${deb}"
+        gpg --batch --no-tty --yes --pinentry-mode loopback --detach-sign --output "${deb}.sig" --local-user "${GPG_KEY}" "${deb}"
+        gpg --batch --no-tty --yes --armor --pinentry-mode loopback --detach-sign --output "${deb}.sha512.asc" --local-user "${GPG_KEY}" "${deb}.sha512"
     fi
 done
 
-# Export public keys
-gpg --batch --yes --armor --export "${GPG_KEY}" > artifacts/pubkey.asc
+gpg --batch --no-tty --yes --armor --export "${GPG_KEY}" > artifacts/pubkey.asc
 cp artifacts/pubkey.asc artifacts/chuck_pubkey.asc
 
-(
-    cd artifacts
-    sha512sum -- ./* > SHA512SUMS
-    sha256sum -- ./* > SHA256SUMS
-)
+# write_directory_checksums computes sorted basename SHA512SUMS and SHA256SUMS manifests inside target_dir.
+write_directory_checksums() {
+    local target_dir="$1"
+    (
+        cd "${target_dir}"
+        rm -f -- SHA512SUMS SHA256SUMS
+        find . -maxdepth 1 -type f ! -name 'SHA512SUMS' ! -name 'SHA256SUMS' -printf '%P\n' | LC_ALL=C sort | xargs sha512sum > SHA512SUMS
+        find . -maxdepth 1 -type f ! -name 'SHA512SUMS' ! -name 'SHA256SUMS' -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS
+    )
+}
 
-# 4. Copy to NOBuilds directory
+# 4. Stage source archive, docs, SBOM, and NOBuilds directory
 echo -e "\n${GREEN}[4/4] Copying to NOBuilds directory...${NC}"
-BUILD_DATE=$(date +%m-%d-%Y)
+BUILD_DATE="$(date +%m-%d-%Y)"
 NOBUILDS_DIR="${HOME}/NOBuilds/Rheolwyr-${BUILD_DATE}-${NEW_VERSION}"
 mkdir -p "${NOBUILDS_DIR}"
 
-cp artifacts/* "${NOBUILDS_DIR}/" || true
-cp LICENSE "${NOBUILDS_DIR}/" || true
-cp README.md "${NOBUILDS_DIR}/" || true
-cp "${SBOM_JSON_PATH}" "${NOBUILDS_DIR}/" || true
-cp Audit/sbom.json "${NOBUILDS_DIR}/" || true
+echo "Generating source tarball..."
+tar --exclude=debian/rheolwyr --exclude=debian/.debhelper --exclude=.git --exclude=artifacts --exclude=Audit --exclude=.pybuild --exclude=build --exclude=.scannerwork --exclude=.sonarlint --exclude='**/node_modules' -czf "artifacts/rheolwyr_source.tar.gz" .
+
+cp "${SBOM_JSON_PATH}" artifacts/SBOM-Linux.json
+cp Audit/sbom.json artifacts/sbom.json
 if [[ -f "Audit/security_report.md" ]]; then
-    cp Audit/security_report.md "${NOBUILDS_DIR}/"
+    cp Audit/security_report.md artifacts/
 fi
 if [[ -f "docs/Rheolwyr_User_Guide.pdf" ]]; then
-    cp docs/Rheolwyr_User_Guide.pdf "${NOBUILDS_DIR}/"
     cp docs/Rheolwyr_User_Guide.pdf artifacts/
 fi
 
-# Generate source code archive
-echo "Generating source tarball..."
-tar --exclude=debian --exclude=.git --exclude=artifacts --exclude=Audit --exclude=.pybuild --exclude=build -czf "${NOBUILDS_DIR}/rheolwyr_source.tar.gz" .
-cp "${NOBUILDS_DIR}/rheolwyr_source.tar.gz" artifacts/
+write_directory_checksums artifacts
 
-# Refresh multi-file checksums in NOBuilds and artifacts
-(
-    cd "${NOBUILDS_DIR}"
-    sha512sum -- ./* > SHA512SUMS 2>/dev/null || true
-    sha256sum -- ./* > SHA256SUMS 2>/dev/null || true
-)
-(
-    cd artifacts
-    sha512sum -- ./* > SHA512SUMS 2>/dev/null || true
-    sha256sum -- ./* > SHA256SUMS 2>/dev/null || true
-)
+cp -- artifacts/* "${NOBUILDS_DIR}/"
+cp LICENSE "${NOBUILDS_DIR}/"
+cp README.md "${NOBUILDS_DIR}/"
+cp Audit/SBOM-Linux "${NOBUILDS_DIR}/"
+write_directory_checksums "${NOBUILDS_DIR}"
 
 echo -e "${GREEN}SUCCESS!${NC}"
-ARTIFACT_PATH=$(realpath artifacts)
-echo " - Artifacts are in: $ARTIFACT_PATH"
-echo " - Checksum file: $ARTIFACT_PATH/SHA512SUMS"
+ARTIFACT_PATH="$(realpath artifacts)"
+echo " - Artifacts are in: ${ARTIFACT_PATH}"
+echo " - Checksum file: ${ARTIFACT_PATH}/SHA512SUMS"
 echo " - Local NOBuilds: ${NOBUILDS_DIR}"

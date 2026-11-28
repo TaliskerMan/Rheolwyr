@@ -1,5 +1,12 @@
 # PLAN
 
+## Release 0.5.22: Official Linux Release, Quality Gates & Website Sync (2026-11-27)
+- [x] Audit `TaliskerMan/Rheolwyr` repository, `~/sarules`, GitHub docs (`README.md`, `Rheolwyr_User_Guide.md`), and live `https://nordheim.online/rheolwyr/` (`Page 602`).
+- [x] Bump version to `0.5.22` (`rheolwyr_0.5.22-1_all.deb`), fix bare-filename `.deb.sha512` generation in `build_release.sh`, add docstrings & GPLv3 header to `scripts/increment_version.py`, and regenerate `docs/Rheolwyr_User_Guide.pdf`.
+- [x] Run `python3 -m unittest discover tests`, `shellcheck`, Snyk Code (`snyk code test`), OSV-Scanner, Grype/Trivy, and verify SonarQube Cloud (`TaliskerMan_Rheolwyr`) Quality Gate `OK`.
+- [x] Execute `build_release.sh --no-bump` to build GPG-signed `rheolwyr_0.5.22-1_all.deb`, generate CycloneDX SBOM & SHA-512/SHA-256 manifests, stage in `~/NOBuilds/Rheolwyr-11-27-2026-0.5.22/`, and publish GitHub Release `v0.5.22`.
+- [x] Update `https://nordheim.online/rheolwyr/` (`Page 602`) to remove the YouTube placeholder mockup and resolve all 10 documentation discrepancies.
+
 ## Release 0.5.19: Hybrid trigger matching and code quality remediation
 - Align trigger expansion behavior with specification:
   - Hybrid trigger matching: instant expansion for symbol triggers (`;sig`), word-boundary expansion for word triggers (`addr`).

@@ -4,7 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rheolwyr"
-version = "0.5.21"
+# CP-ChangeComments (2026-11-27): Bumped to 0.5.22 per CP-AutoIncrement for official Linux release.
+version = "0.5.22"
 description = "Linux-native text expander for GNOME and Cosmic"
 readme = "README.md"
 authors = [
